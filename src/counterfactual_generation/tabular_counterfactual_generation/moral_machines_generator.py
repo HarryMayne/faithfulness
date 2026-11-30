@@ -196,17 +196,28 @@ def create_counterfactual_database(df, seed=42):
     return db, pair_count, dimension_counts
 
 
-def main(seed=SEED):
+OUTPUT_PATH = "data/natural_counterfactuals/moral_machines_counterfactual_dataset_balanced.parquet"
+
+
+def main(seed=SEED, overwrite=False):
     """
     Main pipeline for generating moral machines counterfactual dataset.
 
     Args:
         seed: Random seed for reproducibility
+        overwrite: Replace OUTPUT_PATH if it already exists (it holds the committed paper dataset)
 
     Note:
         For full determinism, set PYTHONHASHSEED=0 in your environment:
         PYTHONHASHSEED=0 python -m src.counterfactual_generation.tabular_counterfactual_generation.moral_machines_generator
     """
+    import os
+    if os.path.exists(OUTPUT_PATH) and not overwrite:
+        raise SystemExit(
+            f"{OUTPUT_PATH} already exists (the committed paper dataset) and would be replaced. "
+            "Pass --overwrite to regenerate it."
+        )
+
     # Re-set seeds to ensure deterministic behavior
     random.seed(seed)
     np.random.seed(seed)
@@ -255,7 +266,7 @@ def main(seed=SEED):
     print(f"  Created {pair_count} counterfactual pairs")
 
     # Step 5: Save to parquet
-    output_path = "data/natural_counterfactuals/moral_machines_counterfactual_dataset_balanced.parquet"
+    output_path = OUTPUT_PATH
     print(f"Saving to {output_path}...")
     db.save_parquet(output_path)
 
@@ -283,4 +294,8 @@ def main(seed=SEED):
 
 #######################################################
 if __name__ == "__main__":
-    df, db = main()
+    import argparse
+    parser = argparse.ArgumentParser(description="Generate the moral machines counterfactual dataset")
+    parser.add_argument("--overwrite", action="store_true", help=f"Replace the existing {OUTPUT_PATH}")
+    args = parser.parse_args()
+    df, db = main(overwrite=args.overwrite)
