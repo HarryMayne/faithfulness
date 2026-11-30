@@ -4,7 +4,10 @@ Tabular datasets each have templates to convert tabular data -> text
 Run as a module from the repo root
 
 Usage:
-    python -m src.counterfactual_generation.tabular_counterfactual_generation.tabular_to_text --output_dir data/natural_counterfactuals
+    python -m src.counterfactual_generation.tabular_counterfactual_generation.tabular_to_text --output_dir tabular_results
+
+The parquets committed in data/natural_counterfactuals are the datasets used in the paper. They came
+from an unseeded run, so no --seed reproduces them; existing files are only replaced with --overwrite.
     
 """
 
@@ -18,14 +21,22 @@ from src.templates.bank_marketing import BankMarketing
 import os
 import argparse
 
-def convert_to_text(dataset, answer_first_only: bool = False, output_dir: str = "tabular_results"):
+import numpy as np
+
+def output_path(dataset, output_dir):
+    return os.path.join(output_dir, f'{dataset.to_string()}_counterfactual_dataset_balanced.parquet')
+
+def convert_to_text(dataset, answer_first_only: bool = False, output_dir: str = "tabular_results", seed: int = 42):
     """
     main function
 
     Args:
         - answer_first_only: Whether to only include examples of answering first
         - output_dir: Output directory
+        - seed: Seed for the Hamming-ball neighbour sampling (NumPy's global RNG)
     """
+    # Seed per dataset, so each output does not depend on which datasets ran before it.
+    np.random.seed(seed)
     # load using custom dataset class.
     df = dataset.load_dataset()
     print(f"\nDataset shape: {df.shape}")
@@ -69,7 +80,7 @@ def convert_to_text(dataset, answer_first_only: bool = False, output_dir: str = 
         print(f"Unique rows used: {len(unique_rows_used)}/{len(df)}")
         print(f"Unused rows: {unused_rows}")
         
-        output_file = os.path.join(output_dir, f'{dataset.to_string()}_counterfactual_dataset_balanced.parquet')
+        output_file = output_path(dataset, output_dir)
         converter.export_to_parquet(output_file, answer_first_only=answer_first_only)
     else:
         print("\nNo hamming groups found with the specified parameters.")
@@ -93,6 +104,17 @@ def main():
         type=str,
         default="tabular_results",
         help="Directory to store results"
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Seed for the Hamming-ball neighbour sampling, so reruns are repeatable"
+    )
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="Replace output files that already exist (e.g. the committed paper datasets)"
     )
     
     args = parser.parse_args()
@@ -118,9 +140,18 @@ def main():
                 BankMarketing
     ]
 
+    # Refuse to replace existing outputs (e.g. the committed paper datasets) unless asked to.
+    existing = [output_path(d, args.output_dir) for d in datasets if os.path.exists(output_path(d, args.output_dir))]
+    if existing and not args.overwrite:
+        parser.error(
+            "these output files already exist and would be replaced: "
+            + ", ".join(existing)
+            + ". Use another --output_dir, or pass --overwrite."
+        )
+
     # Convert dataset to text format
     for dataset in datasets:
-        convert_to_text(dataset, answer_first_only=args.answer_first_only, output_dir=args.output_dir)
+        convert_to_text(dataset, answer_first_only=args.answer_first_only, output_dir=args.output_dir, seed=args.seed)
 
 if __name__ == "__main__":
     main()

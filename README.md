@@ -30,17 +30,19 @@ python -c "import vllm; print('vLLM installed successfully')"
 
 ### Data Preparation
 
+The datasets used in the paper are committed in `data/natural_counterfactuals/`. The Hamming-ball datasets and `combined_dataset.parquet` came from unseeded runs, so regenerating them gives a different draw, and the current moral machines generator adds two columns to its file. The scripts therefore don't replace existing files unless you pass `--overwrite`. `--seed` (default 42) makes new runs repeatable.
+
 Generate natural counterfactual datasets:
 
 ```bash
-# Generate Hamming-ball style counterfactual datasets
+# Generate Hamming-ball style counterfactual datasets (into a scratch folder)
 python -m src.counterfactual_generation.tabular_counterfactual_generation.tabular_to_text \
-    --output_dir data/natural_counterfactuals
+    --output_dir tabular_results --seed 42
 
-# Generate moral machines counterfactual dataset
+# Generate moral machines counterfactual dataset (add --overwrite to replace the committed file)
 PYTHONHASHSEED=0 python -m src.counterfactual_generation.tabular_counterfactual_generation.moral_machines_generator
 
-# Build combined dataset
+# Build combined dataset (reads data/natural_counterfactuals; add --overwrite to replace the committed file)
 python -m data.natural_counterfactuals.generate_combined
 ```
 

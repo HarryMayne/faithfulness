@@ -25,11 +25,11 @@ Then `conda activate faithfulness-env`.
 
 ## Natural Counterfactual Dataset Set-Up
 To generate Hammning-ball style counterfactual datasets, run
-`python -m src.counterfactual_generation.tabular_counterfactual_generation.tabular_to_text --output_dir data/natural_counterfactuals` from project root.
+`python -m src.counterfactual_generation.tabular_counterfactual_generation.tabular_to_text --output_dir tabular_results --seed 42` from project root. The committed files in `data/natural_counterfactuals` are the paper's datasets (from an unseeded run), so the script only replaces existing files with `--overwrite`.
 To generate moral machines counterfactual dataset, run
-`PYTHONHASHSEED=0 python -m src.counterfactual_generation.tabular_counterfactual_generation.moral_machines_generator`.
+`PYTHONHASHSEED=0 python -m src.counterfactual_generation.tabular_counterfactual_generation.moral_machines_generator` (add `--overwrite` to replace the committed parquet).
 To build combined dataset, with samples from all of the above:
-`python -m data.natural_counterfactuals.generate_combined`
+`python -m data.natural_counterfactuals.generate_combined` (add `--overwrite` to replace the committed `combined_dataset.parquet`)
 
 
 
